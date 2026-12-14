@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bunge-bits",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-11-01",
+  // Fills process.env with `vars`, which root.tsx reads.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Workers Builds runs `wrangler preview` for branches other than main.
+  "previews": {},
+  "vars": {
+    "PUBLIC_PLAUSIBLE_BASE_URL": "https://plausible.c12i.xyz",
+    "PUBLIC_PLAUSIBLE_DOMAIN": "bunge-bits.mwananchi.tech",
+  },
+}

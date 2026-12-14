@@ -63,7 +63,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "pnpm"
           cache-dependency-path: ./ui/pnpm-lock.yaml
 
@@ -71,9 +71,6 @@ jobs:
         run: pnpm install
         working-directory: ./ui
 
-      - name: Generate Prisma Client
-        run: pnpm prisma generate
-        working-directory: ./ui
 
       - name: Lint
         run: pnpm lint

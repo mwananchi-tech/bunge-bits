@@ -18,6 +18,9 @@ module.exports = {
     "!**/.client",
     "dist/",
     "build/",
+    ".react-router/",
+    ".wrangler/",
+    "worker-configuration.d.ts",
     "*.config.js",
     "scripts/",
     "app/components/ui/",
@@ -81,6 +84,12 @@ module.exports = {
         "import/first": "error",
         "import/newline-after-import": "error",
         "import/no-duplicates": "error",
+        // The resolver can't follow package "exports" maps or Vite's virtual
+        // modules; TypeScript checks these imports instead.
+        "import/no-unresolved": [
+          "error",
+          { ignore: ["^virtual:", "^react-router/dom$", "^@react-router/dev/"] },
+        ],
         "@typescript-eslint/no-explicit-any": "warn",
         "react/no-unescaped-entities": "off",
       },

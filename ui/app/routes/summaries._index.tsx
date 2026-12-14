@@ -1,5 +1,6 @@
-import { PrismaClient, streams } from "@prisma-app/client";
-import { HeadersFunction, LoaderFunctionArgs } from "@remix-run/node";
+import { Calendar, ChevronLeft, ChevronRight, Clock, Search } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import {
   Await,
   Link,
@@ -7,9 +8,7 @@ import {
   useLocation,
   useSearchParams,
   useSubmit,
-} from "@remix-run/react";
-import { Calendar, ChevronLeft, ChevronRight, Clock, Search } from "lucide-react";
-import { Suspense, useEffect, useRef, useState } from "react";
+} from "react-router";
 import removeMarkdown from "remove-markdown";
 
 import SummariesSkeleton from "~/components/list-page-skeleton";
@@ -24,101 +23,20 @@ import {
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { useDebounce } from "~/lib/hooks";
+import { listStreams, type Stream } from "~/lib/streams.server";
 import { highlightText } from "~/lib/text-highlight";
 import { formatDate, formatDuration, titleCase } from "~/lib/utils";
 
-const prisma = new PrismaClient();
 const PAGE_SIZE = 9;
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
 
   const query = url.searchParams.get("q")?.trim() || "";
-  const page = Math.max(parseInt(url.searchParams.get("page") || "1", 10), 1);
+  const page = Math.max(parseInt(url.searchParams.get("page") || "1", 10) || 1, 1);
 
-  if (query) {
-    try {
-      const [streams, countResult] = await Promise.all([
-        prisma.$queryRawUnsafe<any[]>(
-          `
-          SELECT 
-            video_id, 
-            title, 
-            view_count, 
-            stream_timestamp, 
-            duration, 
-            house,
-            summary_md
-          FROM streams 
-          WHERE is_published = true
-            AND search_vector @@ plainto_tsquery('english', $1)
-          ORDER BY stream_timestamp DESC
-          OFFSET $2
-          LIMIT $3;
-          `,
-          query,
-          (page - 1) * PAGE_SIZE,
-          PAGE_SIZE
-        ),
-        prisma.$queryRawUnsafe<{ count: number }[]>(
-          `
-          SELECT COUNT(*)::int AS count
-          FROM streams 
-          WHERE is_published = true
-            AND search_vector @@ plainto_tsquery('english', $1)
-          `,
-          query
-        ),
-      ]);
-
-      return Response.json({ streams, total: countResult[0].count, page, query });
-    } catch (error) {
-      console.error("Search error:", error);
-      const { streams, total } = await fallbackSearch(query, page);
-      return Response.json({ streams, total, page, query });
-    }
-  }
-
-  // Fallback for no query
-  const [streams, total] = await Promise.all([
-    prisma.streams.findMany({
-      where: { is_published: true },
-      orderBy: { stream_timestamp: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.streams.count({
-      where: { is_published: true },
-    }),
-  ]);
-
-  return Response.json({ streams, total, page, query: null });
-}
-
-async function fallbackSearch(query: string, page: number) {
-  const [streams, count] = await Promise.all([
-    prisma.streams.findMany({
-      where: {
-        OR: [
-          { title: { contains: query, mode: "insensitive" } },
-          { summary_md: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      orderBy: { stream_timestamp: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.streams.count({
-      where: {
-        OR: [
-          { title: { contains: query, mode: "insensitive" } },
-          { summary_md: { contains: query, mode: "insensitive" } },
-        ],
-      },
-    }),
-  ]);
-
-  return { streams, total: count };
+  const { streams, total } = listStreams({ query, page, pageSize: PAGE_SIZE });
+  return { streams, total, page, query: query || null };
 }
 
 export const headers: HeadersFunction = () => ({
@@ -184,7 +102,7 @@ export default function Index() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {streams.map((stream: streams) => (
+              {streams.map((stream: Stream) => (
                 <StreamSummariesCard
                   key={stream.video_id}
                   stream={stream}
@@ -224,11 +142,13 @@ export function HydrationFallback() {
 }
 
 type StreamSummariesCardProps = {
-  stream: streams;
+  stream: Stream;
   queryTerms: string;
 };
 
 export function StreamSummariesCard({ stream, queryTerms }: StreamSummariesCardProps) {
+  // Keep the list's search and page on the link, so "Back" returns to them.
+  const location = useLocation();
   return (
     <Card
       key={stream.video_id}
