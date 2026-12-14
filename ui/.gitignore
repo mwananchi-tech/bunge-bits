@@ -4,4 +4,9 @@ node_modules
 /build
 .env
 
-/app/generated/prisma
+
+# React Router + Cloudflare
+/.react-router/
+.wrangler/
+.dev.vars*
+worker-configuration.d.ts

@@ -1,6 +1,6 @@
 import "./tailwind.css";
 
-import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
+import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
   Links,
   Meta,
@@ -9,7 +9,7 @@ import {
   ScrollRestoration,
   useLoaderData,
   useRouteError,
-} from "@remix-run/react";
+} from "react-router";
 
 import ErrorPage from "./components/error-page";
 import Footer from "./components/footer";
@@ -28,20 +28,19 @@ export const links: LinksFunction = () => [
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
 
-  return Response.json({
-    origin: url?.origin || "https://bungebits.ke",
+  return {
+    origin: url.origin,
     env: {
       PLAUSIBLE_BASE_URL: process.env.PUBLIC_PLAUSIBLE_BASE_URL,
       PLAUSIBLE_DOMAIN: process.env.PUBLIC_PLAUSIBLE_DOMAIN,
     },
-  });
+  };
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const origin = data?.origin;
 
   return [
-    { charset: "utf-8" },
     { name: "viewport", content: "width=device-width, initial-scale=1" },
     { title: "Bunge Bits - Legislative Summaries for the Parliament of Kenya" },
     {
@@ -78,6 +77,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <meta charSet="utf-8" />
         <Meta />
         <Links />
       </head>

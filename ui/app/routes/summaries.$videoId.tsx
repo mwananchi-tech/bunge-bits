@@ -1,18 +1,16 @@
-import { PrismaClient } from "@prisma-app/client";
-import { HeadersFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
-import { Await, Link, useLoaderData, useLocation } from "@remix-run/react";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { Suspense } from "react";
 import ReactMarkdown from "react-markdown";
+import type { HeadersFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
+import { Await, Link, useLoaderData, useLocation } from "react-router";
 
 import SummarySkeleton from "~/components/detail-page-skeleton";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { getStream } from "~/lib/streams.server";
 import { highlightText } from "~/lib/text-highlight";
 import { formatDate, formatDuration, titleCase } from "~/lib/utils";
-
-const prisma = new PrismaClient();
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const { videoId } = params;
@@ -21,20 +19,12 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Missing video ID", { status: 400 });
   }
 
-  try {
-    const stream = await prisma.streams.findUnique({
-      where: { video_id: videoId },
-    });
-
-    if (!stream) {
-      throw new Response("Not Found", { status: 404 });
-    }
-
-    return Response.json({ stream });
-  } catch (err) {
-    console.error("DB fetch failed:", err);
-    throw new Response("Internal Server Error", { status: 500 });
+  const stream = getStream(videoId);
+  if (!stream) {
+    throw new Response("Not Found", { status: 404 });
   }
+
+  return { stream };
 }
 
 export const headers: HeadersFunction = () => ({
